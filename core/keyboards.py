@@ -54,22 +54,29 @@ def _menu(row: int) -> dict[str, Any]:
 # 「菜单」页：每行三个，保证按钮文字不被截断。
 # 一键打工 / 一键训练 / 我的奴隶 / 转账 / 赎身 这些挪到各自的场景页里，
 # 点「打工」「训练」「银行」进去就能看到，菜单页只留最常点的入口。
+# 「菜单」页：四列五行。
+# 四列时一格只放得下两三个字，所以「我的奴隶」「一键训练」这类四字指令
+# 挪到对应场景页（打工页 / 我的奴隶页 / 训练页），菜单页只留放得下的。
 MENU_BUTTONS: list[dict[str, Any]] = [
     _input("购买", "购买群友", "primary", 0),
     _btn("打工", "打工", "success", 0),
     _btn("银行", "银行信息", "default", 0),
-    _btn("一键存款", "一键存款", "default", 1),
+    _input("放生", "放生奴隶", "default", 0),
     _input("存款", "存款", "default", 1),
     _input("取款", "取款", "default", 1),
-    _btn("奴隶市场", "奴隶市场", "default", 2),
+    _input("转账", "转账", "default", 1),
+    _btn("抢劫", "抢劫", "danger", 1),
+    _btn("市场", "奴隶市场", "default", 2),
     _btn("身价榜", "身价排行榜", "default", 2),
     _btn("资金榜", "资金排行榜", "default", 2),
+    _btn("排位赛", "排位赛", "default", 2),
     _input("训练", "训练", "default", 3),
     _input("决斗", "决斗", "default", 3),
     _input("参赛", "参加排位赛", "default", 3),
-    _btn("排位赛", "排位赛", "default", 4),
-    _btn("抢劫", "抢劫", "danger", 4),
-    _input("放生", "放生奴隶", "default", 4),
+    _btn("赎身", "赎身", "default", 3),
+    _btn("一键打工", "一键打工", "default", 4),
+    _btn("一键存款", "一键存款", "default", 4),
+    _btn("一键升级", "一键升级信用", "default", 4),
 ]
 
 
