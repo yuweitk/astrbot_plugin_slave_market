@@ -48,22 +48,30 @@ def _menu(row: int) -> dict[str, Any]:
 
 # ==================== 常驻菜单（帮助页） ====================
 
+# 「菜单」页放最全的指令：4 列 × 5 行 = 20 个键。
+# 剩下 4 条（领取利息 / 升级信用 / 一键升级 / 转账）挂在「银行」这个连锁入口下，
+# 点进去就是银行专用键盘，不用全挤在这一页。
 MENU_BUTTONS: list[dict[str, Any]] = [
     _input("购买", "购买群友", "primary", 0),
     _btn("打工", "打工", "success", 0),
     _btn("我的奴隶", "我的奴隶", "default", 0),
-    _btn("一键打工", "一键打工", "default", 1),
+    _btn("一键打工", "一键打工", "default", 0),
     _btn("一键存款", "一键存款", "default", 1),
     _input("存款", "存款", "default", 1),
-    _input("取款", "取款", "default", 2),
-    _btn("银行", "银行信息", "default", 2),
+    _input("取款", "取款", "default", 1),
+    _btn("银行", "银行信息", "default", 1),
     _btn("奴隶市场", "奴隶市场", "default", 2),
+    _btn("身价榜", "身价排行榜", "default", 2),
+    _btn("资金榜", "资金排行榜", "default", 2),
+    _btn("排位赛", "排位赛", "default", 2),
+    _input("训练", "训练", "default", 3),
+    _btn("一键训练", "一键训练", "default", 3),
     _input("决斗", "决斗", "default", 3),
-    _btn("排位赛", "排位赛", "default", 3),
     _input("参赛", "参加排位赛", "default", 3),
-    _btn("身价榜", "身价排行榜", "default", 4),
     _btn("抢劫", "抢劫", "danger", 4),
+    _btn("赎身", "赎身", "default", 4),
     _input("放生", "放生奴隶", "default", 4),
+    _input("转账", "转账", "default", 4),
 ]
 
 
