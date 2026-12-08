@@ -150,6 +150,7 @@ async def _send_markdown(plugin, event, img, result) -> bool:
     """
     from ..core.keyboards import keyboard_for
     from ..core.qqmd import QQMarkdownSender, supports_markdown
+    from ..image_hosting import CosImageHosting, from_plugin_config
 
     if not supports_markdown(event):
         return False
@@ -159,7 +160,13 @@ async def _send_markdown(plugin, event, img, result) -> bool:
 
     sender = getattr(plugin, "md_sender", None)
     if sender is None:
-        sender = QQMarkdownSender()
+        hosting = getattr(plugin, "_hosting", None)
+        if hosting is None:
+            hosting = CosImageHosting(
+                from_plugin_config(config), tag="slave_market"
+            )
+            plugin._hosting = hosting
+        sender = QQMarkdownSender(hosting)
         plugin.md_sender = sender
 
     got = await sender.url_for(event, str(img))
