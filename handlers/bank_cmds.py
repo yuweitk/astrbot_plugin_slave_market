@@ -6,7 +6,15 @@
 import re
 
 from ..core.result import notice
-from .base import MAX_ARG_LEN, Route, at_targets, gid_of, nickname_of, numbers, uid_of
+from .base import (
+    MAX_ARG_LEN,
+    Route,
+    gid_of,
+    nickname_of,
+    numbers,
+    resolve_target,
+    uid_of,
+)
 
 P = r"^[！!]?"
 
@@ -77,12 +85,16 @@ async def auto_upgrade_credit(ctx, event):
 
 
 async def transfer(ctx, event):
-    """转账给群友：转账 金额 @群友。"""
-    ats = at_targets(event)
-    if not ats:
-        return notice(
-            "🚫", ctx.t("ui_usage_transfer_at", "请 @ 指定要转账的用户"), [], tone="warn"
-        )
+    """转账给群友：转账 金额 @群友 / 转账 金额 昵称。"""
+    target, error = await resolve_target(
+        ctx,
+        event,
+        "转账",
+        "ui_usage_transfer_at",
+        "请 @ 指定要转账的用户，或输入对方昵称 / ID",
+    )
+    if error:
+        return error
     m = re.search(rf"转账\s*(\d{{1,{MAX_ARG_LEN}}})", event.message_str or "")
     if not m:
         return notice(
@@ -92,7 +104,7 @@ async def transfer(ctx, event):
             tone="warn",
         )
     return await ctx.service.bank_transfer(
-        gid_of(event), uid_of(event), nickname_of(event), ats[0], int(m.group(1))
+        gid_of(event), uid_of(event), nickname_of(event), target, int(m.group(1))
     )
 
 

@@ -4,21 +4,18 @@
 """
 
 from ..core.result import notice
-from .base import Route, at_targets, gid_of, nickname_of, numbers, target_of, uid_of
+from .base import Route, at_targets, gid_of, nickname_of, numbers, resolve_target, uid_of
 
 P = r"^[！!]?"
 
 
 async def train(ctx, event):
     """训练指定奴隶，提升其身价。"""
-    target = target_of(event)
-    if not target:
-        return notice(
-            "🚫",
-            ctx.t("ui_usage_target", "请 @ 要训练的奴隶，或输入对方 ID"),
-            [],
-            tone="warn",
-        )
+    target, error = await resolve_target(
+        ctx, event, "训练", "ui_usage_target", "请 @ 要训练的奴隶，或输入对方昵称 / ID"
+    )
+    if error:
+        return error
     return await ctx.service.train(
         gid_of(event), uid_of(event), nickname_of(event), target
     )
@@ -32,7 +29,8 @@ async def train_all(ctx, event):
 async def arena(ctx, event):
     """让两个奴隶决斗：决斗 @奴隶1 @奴隶2（两者都须为你所有）。"""
     self_id = str(event.get_self_id())
-    ids = at_targets(event) or [n for n in numbers(event) if n != self_id]
+    bots = {self_id, "qq_official", "unknown_selfid"}
+    ids = at_targets(event) or [n for n in numbers(event) if n not in bots]
     if len(ids) < 2:
         return notice(
             "🚫", ctx.t("ui_usage_arena", "用法：决斗 @奴隶1 @奴隶2"), [], tone="warn"
@@ -51,14 +49,11 @@ async def ranking_show(ctx, event):
 
 async def ranking_join(ctx, event):
     """让指定奴隶参加排位赛，赢取金币与分数。"""
-    target = target_of(event)
-    if not target:
-        return notice(
-            "🚫",
-            ctx.t("ui_usage_rank_target", "请 @ 参赛的奴隶，或输入对方 ID"),
-            [],
-            tone="warn",
-        )
+    target, error = await resolve_target(
+        ctx, event, "参加排位赛", "ui_usage_rank_target", "请 @ 参赛的奴隶，或输入对方昵称 / ID"
+    )
+    if error:
+        return error
     return await ctx.service.ranking_join(
         gid_of(event), uid_of(event), nickname_of(event), target
     )

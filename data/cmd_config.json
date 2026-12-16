@@ -185,6 +185,7 @@
     "group_message_max_cnt": 1000,
     "image_caption": false,
     "image_caption_provider_id": "",
+    "image_caption_prompt": "",
     "group_message_history_enable": false,
     "group_message_history_max_cnt": 700,
     "active_reply": {
@@ -305,6 +306,7 @@
   ],
   "kb_names": [],
   "kb_fusion_top_k": 20,
+  "kb_dense_weight": 0.9,
   "kb_final_top_k": 5,
   "kb_agentic_mode": false,
   "disable_builtin_commands": false,

@@ -3,7 +3,7 @@
 群聊限定校验由 base.install() 统一处理（Route.group_only 默认 True）。
 """
 
-from .base import Route, gid_of, is_admin, nickname_of, target_of, uid_of
+from .base import Route, gid_of, is_admin, nickname_of, resolve_target, uid_of
 
 P = r"^[！!]?"
 
@@ -17,8 +17,19 @@ async def work(ctx, event):
 
 async def rob(ctx, event):
     """抢劫群友金币（可指定目标，未指定则随机；失败会被罚款）。"""
+    # 不写目标时保持原有「随机抢劫」；写了却认不出才报错
+    target, error = await resolve_target(
+        ctx,
+        event,
+        "抢劫",
+        "ui_usage_rob_target",
+        "请 @ 要抢劫的群友，或输入对方昵称 / ID",
+        missing_ok=True,
+    )
+    if error:
+        return error
     return await ctx.service.rob(
-        gid_of(event), uid_of(event), nickname_of(event), target_of(event)
+        gid_of(event), uid_of(event), nickname_of(event), target
     )
 
 

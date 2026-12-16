@@ -292,24 +292,58 @@ def is_admin(event) -> bool:
         return False
 
 
+BOT_PLACEHOLDERS = {"qq_official", "unknown_selfid"}
+
+
+def _bot_ids(event) -> set[str]:
+    """机器人自身的各种标识。
+
+    QQ 官方私聊 / 群消息的消息链里会塞一个占位 At(qq="qq_official")，
+    而 get_self_id() 可能是 unknown_selfid 或真实 openid，只比较 self_id
+    会把这个占位符当成「被艾特的人」。
+    """
+    return {str(event.get_self_id()), *BOT_PLACEHOLDERS}
+
+
+def _raw_mentions(event) -> list[str]:
+    """平台原始消息里明确标注的成员 mentions（排除机器人自身与全体@）。"""
+    raw = getattr(getattr(event, "message_obj", None), "raw_message", None)
+    mentions = getattr(raw, "mentions", None) or []
+    bots = _bot_ids(event)
+    out = []
+    for mention in mentions:
+        if getattr(mention, "is_you", False) is True:
+            continue
+        for attr in ("id", "member_openid", "user_openid"):
+            qq = str(getattr(mention, attr, "") or "").strip()
+            if qq and qq.lower() != "all" and qq not in bots:
+                out.append(qq)
+                break
+    return out
+
+
 def at_targets(event) -> list[str]:
-    """消息中的 @ 目标（过滤机器人自身与全体@）。
+    """消息中的 @ 目标（过滤机器人自身、占位符与全体@）。
 
     不做 isdigit 校验：QQ 官方平台的 uid 是含字母的 openid，
     isdigit 会把所有 @ 目标全部滤掉。
+
+    消息链里一个成员 At 都没有时，再读原始消息的 mentions：QQ 官方群消息
+    正文里的 <qqbot-at-user> 标记并不总和 mentions 一致，标记缺失时适配器
+    拼不出 At 组件，但 mentions 仍带着被艾特的人。
     """
     import astrbot.api.message_components as Comp
 
-    self_id = str(event.get_self_id())
+    bots = _bot_ids(event)
     out = []
-    for c in event.message_obj.message:
+    for c in getattr(getattr(event, "message_obj", None), "message", None) or []:
         if not isinstance(c, Comp.At):
             continue
         qq = str(c.qq or "").strip()
-        if not qq or qq == self_id or qq.lower() == "all":
+        if not qq or qq.lower() == "all" or qq in bots:
             continue
         out.append(qq)
-    return out
+    return out or _raw_mentions(event)
 
 
 def numbers(event) -> list[str]:
@@ -321,11 +355,70 @@ def numbers(event) -> list[str]:
 
 def target_of(event) -> str | None:
     """购买/训练/放生等指令的目标：优先 @，其次数字参数。机器人自身被排除。"""
-    self_id = str(event.get_self_id())
     ats = at_targets(event)
     if ats:
         return ats[0]
+    bots = _bot_ids(event)
     for n in numbers(event):
-        if n != self_id:
+        if n not in bots:
             return n
     return None
+
+
+async def resolve_target(
+    ctx, event, command: str, usage_key: str, usage: str, missing_ok: bool = False
+):
+    """解析指令目标并返回 (用户, 错误回复)
+
+    解析顺序：@ / 原始 mentions → 数字 ID → 群内昵称完全匹配。
+    昵称匹配只在有存档的玩家中做；重名时不替用户猜，直接提示改用 @。
+    错误回复由调用方直接 return，成功时第二项为 None。
+    missing_ok=True 时「没写目标」返回 (None, None)，交给指令自己决定默认行为
+    （例如抢劫不写目标就是随机抢）。
+    """
+    target = target_of(event)
+    if target:
+        return target, None
+
+    name = _command_name_arg(event, command)
+    if not name:
+        if missing_ok:
+            return None, None
+        return None, notice("🚫", ctx.t(usage_key, usage), [], tone="warn")
+
+    rows = await ctx.service.db.search_players(gid_of(event), name, 200)
+    exact = [(uid, data) for uid, data in rows if str(data.get("nickname") or "") == name]
+    if len(exact) == 1:
+        return exact[0][0], None
+    if len(exact) > 1:
+        return None, notice(
+            "🚫",
+            ctx.t(
+                "ui_target_ambiguous",
+                "「{name}」在本群有不止一个人，请直接 @ 你想选的那位",
+                name=name,
+            ),
+            [],
+            tone="warn",
+        )
+    return None, notice(
+        "🚫",
+        ctx.t(
+            "ui_target_unknown",
+            "本群没有找到昵称为「{name}」的玩家，请检查昵称或直接 @ 对方",
+            name=name,
+        ),
+        [],
+        tone="warn",
+    )
+
+
+def _command_name_arg(event, command: str) -> str:
+    """指令名之后、去掉 @ 文本与金额数字的文字参数（用作昵称）。"""
+    text = event.message_str or ""
+    idx = text.find(command)
+    if idx >= 0:
+        text = text[idx + len(command) :]
+    text = re.sub(r"<@!?[^>]+>|@\S+\([^)]*\)", " ", text)
+    text = re.sub(r"\d+", " ", text)
+    return re.sub(r"\s+", " ", text).strip(" \t\r\n!！?？。.~～,，、…")

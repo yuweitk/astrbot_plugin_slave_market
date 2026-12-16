@@ -4,21 +4,18 @@
 """
 
 from ..core.result import notice
-from .base import Route, gid_of, nickname_of, target_of, uid_of
+from .base import Route, gid_of, nickname_of, resolve_target, uid_of
 
 P = r"^[！!]?"
 
 
 async def purchase(ctx, event):
     """购买 @ 的群友为奴隶（价格为对方身价）。"""
-    target = target_of(event)
-    if not target:
-        return notice(
-            "🚫",
-            ctx.t("ui_usage_buy_target", "请 @ 要购买的群友，或输入对方 ID"),
-            [],
-            tone="warn",
-        )
+    target, error = await resolve_target(
+        ctx, event, "购买群友", "ui_usage_buy_target", "请 @ 要购买的群友，或输入对方昵称 / ID"
+    )
+    if error:
+        return error
     return await ctx.service.purchase(
         gid_of(event), uid_of(event), nickname_of(event), target
     )
@@ -26,14 +23,11 @@ async def purchase(ctx, event):
 
 async def release(ctx, event):
     """放生自己的奴隶。"""
-    target = target_of(event)
-    if not target:
-        return notice(
-            "🚫",
-            ctx.t("ui_usage_release_target", "请 @ 要放生的奴隶，或输入对方 ID"),
-            [],
-            tone="warn",
-        )
+    target, error = await resolve_target(
+        ctx, event, "放生奴隶", "ui_usage_release_target", "请 @ 要放生的奴隶，或输入对方昵称 / ID"
+    )
+    if error:
+        return error
     return await ctx.service.release(gid_of(event), uid_of(event), target)
 
 

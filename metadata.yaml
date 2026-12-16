@@ -14,7 +14,7 @@ desc: |-
   - 奴隶市场 / 群友市场 / 奴隶身价排行榜 / 身价排行榜 / 奴隶资金排行榜 / 金币排行榜 / 资金排行榜
   - 存款 N / 一键存款 / 取款 N / 银行信息 / 领取利息 / 升级信用 / 一键升级信用 / 转账 N @某人
   - 奴隶备份 / 群友备份 / nl备份 / 奴隶备份列表 / 奴隶恢复备份 N / 奴隶删除备份 N（管理员）
-version: 1.0.1
+version: 1.0.2
 author: wbndm
 repo: https://github.com/yuweitk/astrbot_plugin_slave_market
 astrbot_version: ">=4.9.2"
