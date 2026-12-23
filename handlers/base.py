@@ -172,11 +172,11 @@ async def _send_markdown(plugin, event, img, result) -> bool:
     got = await sender.url_for(event, str(img))
     if not got:
         return False
-    link, width, height = got
+    link, width, height, image_id = got
     # 按结算模板挑键盘：打工给打工相关的键，银行给银行相关的键
     keyboard = keyboard_for(result)
     content = f"![卡片 #{width}px #{height}px]({link})"
-    return await sender.send(event, content, keyboard)
+    return await sender.send(event, content, keyboard, image_ids=[image_id])
 
 
 def install(cls, flt, module_path: str, routes) -> int:
